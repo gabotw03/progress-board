@@ -125,6 +125,29 @@ td.dt{white-space:nowrap}
 .acct{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:#b9bab5}.acct[hidden]{display:none}
 .mtab td{vertical-align:middle}.mtab tr.off{opacity:.5}.mtab td:last-child{display:flex;gap:6px;flex-wrap:wrap}
 .okm{color:var(--grn)!important}
+.crow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.4fr) auto auto}.crow .tpick{grid-column:1/-1}
+@media(max-width:600px){.crow{grid-template-columns:minmax(0,1fr) auto auto}.crow input[type=text]{grid-column:1/-1}}
+.tpick label{min-height:36px;font-size:14px;padding:0 10px}.tpick .dot{width:9px;height:9px;border-radius:3px}
+.gwrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;position:relative}
+.gbody{position:relative}
+.grow{display:flex;border-top:1px solid var(--line)}
+.gname{position:sticky;left:0;z-index:2;flex:none;width:var(--lw);background:var(--card);border-right:1px solid var(--line);padding:6px 10px;cursor:pointer;font-size:14px;line-height:1.3}
+.gname b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gname small{color:var(--mute);font-size:12px}
+.gtrack{position:relative;flex:none}
+.gbar{position:absolute;height:18px;border-radius:4px;color:#fff;font-size:11px;line-height:18px;padding:0 5px;white-space:nowrap;overflow:hidden;cursor:pointer;box-shadow:inset 0 -2px rgba(0,0,0,.15)}
+.gbar.past{opacity:.4}
+.gtoday{position:absolute;top:0;bottom:0;width:2px;background:var(--red);z-index:1;pointer-events:none}
+.ghead{position:sticky;top:0;z-index:3;background:var(--card)}
+.ghead .gname{font-size:13px;color:var(--mute);display:flex;align-items:flex-end;cursor:default}
+.gmon,.gday{position:relative;height:22px}
+.gmon span{position:absolute;top:3px;font-size:13px;font-weight:700;padding-left:4px;border-left:1px solid var(--line);white-space:nowrap}
+.gday span{position:absolute;top:2px;text-align:center;font-size:11px;color:var(--mute)}
+.gday span.we{color:var(--red)}.gday span.td{background:var(--red);color:#fff;border-radius:4px;font-weight:700}
+.ggrp{position:sticky;left:0;display:inline-block;font-weight:900;padding:10px 10px 4px;font-size:15px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--mute)}.legend span{display:flex;align-items:center;gap:5px}.legend i{width:12px;height:12px;border-radius:3px}
+.tog{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;font-size:15px}
+.tog input{width:18px;height:18px;margin:0;accent-color:#15171a}
 .login{position:fixed;inset:0;z-index:30;background:var(--top);display:flex;align-items:center;justify-content:center;padding:20px}
 .login[hidden]{display:none}
 .lbox{background:var(--card);width:100%;max-width:380px;border-radius:16px;padding:24px}
@@ -138,7 +161,7 @@ td.dt{white-space:nowrap}
 <header>
   <div class="hrow"><h1><b>工程</b>進度看板</h1><span class="today num" id="today"></span><span class="sync" id="sync"><i></i><span>本機模式</span></span><span class="acct" id="acct" hidden><span id="whoami"></span><button class="out" id="memBtn" hidden>成員</button><button class="out" id="pwBtn">改密碼</button><button class="out" id="outBtn">登出</button></span></div>
   <div class="who" id="who"></div>
-  <nav id="tabs"><button data-tab="cases">案件</button><button data-tab="week">進退場</button><button data-tab="set">設定</button></nav>
+  <nav id="tabs"><button data-tab="cases">案件</button><button data-tab="gantt">時程</button><button data-tab="week">進退場</button><button data-tab="set">設定</button></nav>
 </header>
 <main id="main"></main>
 <div id="ovl"></div><div id="ovl2"></div>
@@ -173,8 +196,8 @@ function seedBoard(){
 }
 function demo(){
   const B=seedBoard();
-  B.crews=[['宏昌拆除',0],['阿明水電',1],['建興泥作',2],['冷氣王空調',3],['老吳木作',4],['品亮油漆',5],['好室系統櫃',6],['潔淨清潔',7],['大成水電',1]].map((x,i)=>({id:'c'+i,name:x[0],tradeId:'t'+x[1],phone:''}));
-  const s=(c,a,b,note='')=>({id:uid(),tradeId:B.crews.find(x=>x.id===c).tradeId,crewId:c,start:add(TODAY,a),end:add(TODAY,b),note});
+  B.crews=[['宏昌拆除',0],['阿明水電',1],['建興泥作',2],['冷氣王空調',3],['老吳木作',4],['品亮油漆',5],['好室系統櫃',6],['潔淨清潔',7],['大成水電',1]].map((x,i)=>({id:'c'+i,name:x[0],tradeIds:['t'+x[1]],phone:''}));B.crews[8].tradeIds.push('t3');B.crews[4].tradeIds.push('t6');
+  const s=(c,a,b,note='')=>({id:uid(),tradeId:B.crews.find(x=>x.id===c).tradeIds[0],crewId:c,start:add(TODAY,a),end:add(TODAY,b),note});
   const P=[{id:'p1',name:'新北章宅案',owners:['多多']},{id:'p2',name:'桃園李宅案',owners:['多多','小葳']},{id:'p3',name:'信義陳宅案',owners:['阿哲']},{id:'p4',name:'新莊林宅案',owners:['多多']},{id:'p5',name:'竹北黃宅案',owners:['小葳']}].map(p=>({...p,status:'施工中'}));
   B.sched={p1:{addr:'新北市板橋區',note:'',items:[s('c0',-40,-36),s('c1',-35,-25),s('c2',-24,-12,'浴室防水'),s('c3',-11,-6),s('c4',-5,8,'天花板＋電視牆'),s('c1',2,3,'燈具配線'),s('c5',9,18),s('c6',19,22),s('c7',23,23)]},
     p2:{addr:'桃園市中壢區',note:'',items:[s('c0',-60,-56),s('c8',-55,-44),s('c2',-43,-30),s('c4',-29,-12),s('c5',-11,-1),s('c6',0,4,'廚具同步進場'),s('c7',6,6)]},
@@ -325,6 +348,7 @@ async function init(){
 
 const trade=id=>DB.trades.find(t=>t.id===id)||{name:'未分類',color:'#999'};
 const crew=id=>DB.crews.find(c=>c.id===id);
+const cT=c=>Array.isArray(c&&c.tradeIds)?c.tradeIds:(c&&c.tradeId?[c.tradeId]:[]);
 const crewName=it=>crew(it.crewId)?.name||'未指定工班';
 const live=()=>CASES.filter(c=>c.status==='施工中');
 const sc=c=>DB.sched[c.id]||{addr:'',note:'',items:[]};
@@ -407,17 +431,56 @@ function renderSet(){
   return `<section class="set"><h2>工種</h2><p>顏色會用在進度圖和工班標籤上。</p>
     ${DB.trades.map(t=>`<div class="row"><input type="color" value="${esc(t.color)}" data-ed="t:${esc(t.id)}:color" aria-label="顏色"><input type="text" value="${esc(t.name)}" data-ed="t:${esc(t.id)}:name" aria-label="工種名稱"><span class="use">${used('t',t.id)} 筆排程</span>${del('t',t.id)}</div>`).join('')}
     <div class="row"><button class="btn sm" data-act="addTrade">＋ 新增工種</button></div></section>
-  <section class="set"><h2>工班</h2><p>每個工班對應一個工種，排程時會依工種篩選。</p>
-    ${DB.crews.map(c=>`<div class="row"><input type="text" value="${esc(c.name)}" data-ed="c:${esc(c.id)}:name" aria-label="工班名稱"><select data-ed="c:${esc(c.id)}:tradeId" aria-label="工種">${tradeOpts(c.tradeId)}</select><input type="tel" value="${esc(c.phone)}" placeholder="電話" data-ed="c:${esc(c.id)}:phone" aria-label="電話"><span class="use">${used('c',c.id)} 筆</span>${del('c',c.id)}</div>`).join('')}
+  <section class="set"><h2>工班</h2><p>一個工班可以勾選多個工種，排程時選了工種，只會列出有做這個工種的工班。</p>
+    ${DB.crews.map(c=>`<div class="row crow"><input type="text" value="${esc(c.name)}" data-ed="c:${esc(c.id)}:name" aria-label="工班名稱"><input type="tel" value="${esc(c.phone)}" placeholder="電話" data-ed="c:${esc(c.id)}:phone" aria-label="電話"><span class="use">${used('c',c.id)} 筆</span>${del('c',c.id)}
+      <div class="pick tpick">${DB.trades.map(t=>`<label><input type="checkbox" data-ct="${esc(c.id)}:${esc(t.id)}" ${cT(c).includes(t.id)?'checked':''}><span class="dot" style="background:${esc(t.color)}"></span>${esc(t.name)}</label>`).join('')}</div></div>`).join('')}
     <div class="row"><button class="btn sm" data-act="addCrew">＋ 新增工班</button></div></section>
   <p class="sample">設計師和案件名稱來自案件看板，要新增或修改請到案件看板。</p>`;
+}
+const DW=26;let lastG='',gScroll=0;
+if(![4,8,12].includes(UI.gw))UI.gw=8;UI.goff=0;
+function gBase(){const d=s2d(TODAY);const w=(d.getDay()+6)%7;return add(TODAY,-w-7+UI.goff*7)}
+function renderGantt(){
+  const base=gBase(),days=UI.gw*7,end=add(base,days-1),W=days*DW;
+  const cases=live().filter(mine);
+  let groups;
+  if(UI.gg){const names=who().filter(n=>UI.who==='all'||n===UI.who);groups=names.map(n=>[n,cases.filter(c=>owners(c).includes(n))]);
+    const none=cases.filter(c=>!owners(c).length);if(none.length)groups.push(['未指定設計師',none])}
+  else groups=[['',cases]];
+  const lw=innerWidth<600?118:170;
+  // header
+  let mon='',dy='';
+  for(let k=0;k<days;k++){const d=add(base,k),dt=s2d(d),wd=dt.getDay();
+    if(k===0||dt.getDate()===1)mon+=`<span style="left:${k*DW}px">${dt.getFullYear()!==s2d(TODAY).getFullYear()?dt.getFullYear()+'/':''}${dt.getMonth()+1} 月</span>`;
+    dy+=`<span class="num ${d===TODAY?'td':(wd===0||wd===6)?'we':''}" style="left:${k*DW+1}px;width:${DW-2}px">${dt.getDate()}</span>`}
+  const bg=`background:repeating-linear-gradient(90deg,transparent 0 ${5*DW}px,light-dark(rgba(0,0,0,.04),rgba(255,255,255,.04)) ${5*DW}px ${7*DW}px),repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px ${DW}px)`;
+  const tx=TODAY>=base&&TODAY<=end?`<div class="gtoday" style="left:${diff(base,TODAY)*DW+DW/2-1}px"></div>`:'';
+  const row=c=>{const p=sc(c),f=info(p);
+    const its=(p.items||[]).filter(i=>i.start&&i.end&&i.end>=base&&i.start<=end).sort((a,b)=>a.start.localeCompare(b.start));
+    const lanes=[];const placed=its.map(i=>{let l=lanes.findIndex(e=>e<i.start);if(l<0){l=lanes.length;lanes.push(i.end)}else lanes[l]=i.end;return [i,l]});
+    const H=Math.max(1,lanes.length)*22+10;
+    const bars=placed.map(([i,l])=>{const a=i.start<base?base:i.start,b=i.end>end?end:i.end;const w=(diff(a,b)+1)*DW-3;const t=trade(i.tradeId);
+      const lab=i.crewId?crewName(i):t.name;
+      return `<div class="gbar ${i.end<TODAY?'past':''}" data-open="${esc(c.id)}" title="${esc(t.name+'｜'+lab+'｜'+md(i.start)+'–'+md(i.end))}" style="left:${diff(base,a)*DW+1}px;top:${l*22+5}px;width:${w}px;background:${esc(t.color)}">${w>34?esc(lab):''}</div>`}).join('');
+    return `<div class="grow"><div class="gname" data-open="${esc(c.id)}"><b>${esc(c.name)}</b><small>${esc(UI.gg?'':owners(c).join('、'))}${f.items.length?(UI.gg?'':' · ')+'<span class="num">'+f.pct+'%</span>':(UI.gg?'':' · ')+'未排程'}</small></div><div class="gtrack" style="width:${W}px;height:${H}px;${bg}">${tx}${bars}</div></div>`};
+  const body=groups.map(([g,cs])=>(g?`<div class="grow" style="border-top:2px solid var(--ink)"><span class="ggrp">${esc(g)} <small class="num" style="color:var(--mute);font-weight:400">${cs.length} 案</small></span></div>`:'')+cs.map(row).join('')).join('');
+  const W2=[4,8,12];
+  return `<div class="bar"><div class="seg">${W2.map(w=>`<button data-gw="${w}" class="${UI.gw===w?'on':''}">${w} 週</button>`).join('')}</div>
+    <div class="seg"><button data-gnav="-1" aria-label="往前">‹ 往前</button><button data-gnav="0">今天</button><button data-gnav="1" aria-label="往後">往後 ›</button></div>
+    <label class="tog"><input type="checkbox" id="gg" ${UI.gg?'checked':''}>依設計師分組</label></div>
+    ${cases.length?`<div class="gwrap" id="gwrap" style="--lw:${lw}px"><div style="width:${W+lw}px">
+      <div class="ghead"><div class="grow" style="border:0"><div class="gname" style="height:44px">${UI.who==='all'?'全部案件':esc(UI.who)}</div><div style="width:${W}px"><div class="gmon">${mon}</div><div class="gday">${dy}</div></div></div></div>
+      <div class="gbody">${body}</div></div></div>
+      <div class="legend">${DB.trades.map(t=>`<span><i style="background:${esc(t.color)}"></i>${esc(t.name)}</span>`).join('')}<span><i style="background:var(--red);width:3px"></i>今天</span></div>`
+    :'<div class="empty">目前沒有施工中的案件</div>'}`;
 }
 function render(){
   if(!DB)return;
   document.getElementById('today').textContent=TODAY.replace(/-/g,'/')+'（'+WK[new Date().getDay()]+'）';
   renderWho();
   const m=document.getElementById('main');
-  m.innerHTML=UI.tab==='week'?renderWeek():UI.tab==='set'?renderSet():renderCases()+(fbOn?'':'<p class="sample">目前顯示範例資料（預覽模式）。</p>');
+  m.innerHTML=UI.tab==='gantt'?renderGantt():UI.tab==='week'?renderWeek():UI.tab==='set'?renderSet():renderCases()+(fbOn?'':'<p class="sample">目前顯示範例資料（預覽模式）。</p>');
+  if(UI.tab==='gantt'){const g=document.getElementById('gwrap');const k=UI.tab+UI.gw+UI.goff;if(g){if(k!==lastG){const dd=diff(gBase(),TODAY);g.scrollLeft=dd>=0&&dd<UI.gw*7?Math.max(0,(dd-3)*DW):0}else g.scrollLeft=gScroll;g.onscroll=()=>{gScroll=g.scrollLeft}}lastG=k}else lastG='';
   if(editing&&mode==='view')drawModal();
 }
 
@@ -442,7 +505,7 @@ function drawModal(){
       <div class="foot"><button class="btn pri" data-act="edit">${f.items.length?'編輯工班排程':'開始排工班'}</button><button class="btn" data-act="close">關閉</button></div></div></div>`;
     return}
   const p=draft;
-  const crewOpts=i=>`<option value="">未指定工班</option>`+DB.crews.filter(x=>!i.tradeId||x.tradeId===i.tradeId).map(x=>`<option value="${esc(x.id)}" ${x.id===i.crewId?'selected':''}>${esc(x.name)}</option>`).join('');
+  const crewOpts=i=>`<option value="">未指定工班</option>`+DB.crews.filter(x=>!i.tradeId||!cT(x).length||cT(x).includes(i.tradeId)||x.id===i.crewId).map(x=>`<option value="${esc(x.id)}" ${x.id===i.crewId?'selected':''}>${esc(x.name)}</option>`).join('');
   const tOpts=i=>DB.trades.map(t=>`<option value="${esc(t.id)}" ${t.id===i.tradeId?'selected':''}>${esc(t.name)}</option>`).join('');
   o.innerHTML=`<div class="ov"><div class="modal" role="dialog" aria-modal="true">
     <div class="mh"><div><h2>${esc(c.name)}</h2><div class="addr">案名、負責人請到案件看板修改</div></div><button class="x" data-act="close" aria-label="關閉">×</button></div>
@@ -466,10 +529,12 @@ function syncDraft(){
 }
 
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-who],[data-tab],[data-filter],[data-open],[data-act],[data-del],[data-rm]');if(!t)return;
+  const t=e.target.closest('[data-who],[data-tab],[data-filter],[data-gw],[data-gnav],[data-open],[data-act],[data-del],[data-rm]');if(!t)return;
   if(t.dataset.who){UI.who=t.dataset.who;saveUI();render();return}
   if(t.dataset.tab){UI.tab=t.dataset.tab;saveUI();render();window.scrollTo(0,0);return}
   if(t.dataset.filter){UI.filter=t.dataset.filter;saveUI();render();return}
+  if(t.dataset.gw){UI.gw=+t.dataset.gw;saveUI();render();return}
+  if(t.dataset.gnav!==undefined){const n=+t.dataset.gnav;UI.goff=n===0?0:UI.goff+n*Math.max(1,UI.gw/2);lastG='x';render();if(n===0){const g=document.getElementById('gwrap');if(g)g.scrollLeft=Math.max(0,(diff(gBase(),TODAY)-3)*DW)}return}
   if(t.dataset.open&&!editing){openCase(t.dataset.open);return}
   if(t.dataset.rm){syncDraft();draft.items.splice(+t.dataset.rm,1);drawModal();return}
   if(t.dataset.del){
@@ -491,7 +556,7 @@ document.addEventListener('click',e=>{
     draft.items.sort((x,y)=>x.start.localeCompare(y.start));
     DB.sched[editing]={addr:draft.addr||'',note:draft.note||'',items:draft.items};mode='view';save(editing);return}
   if(a==='addTrade'){DB.trades.push({id:uid(),name:'新工種',color:'#607d8b'});save();return}
-  if(a==='addCrew'){DB.crews.push({id:uid(),name:'新工班',tradeId:DB.trades[0]?DB.trades[0].id:'',phone:''});save();return}
+  if(a==='addCrew'){DB.crews.push({id:uid(),name:'新工班',tradeIds:[],phone:''});save();return}
 });
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){if($('ovl2').innerHTML)closeM();else if(editing)close()}
@@ -499,10 +564,12 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('change',e=>{
   const t=e.target;
+  if(t.id==='gg'){UI.gg=t.checked;saveUI();render();return}
+  if(t.dataset.ct){const[cid,tid]=t.dataset.ct.split(':');const c=crew(cid);if(c){const L=cT(c).filter(x=>x!==tid);if(t.checked)L.push(tid);c.tradeIds=L;delete c.tradeId;save()}return}
   if(t.dataset.ed){const[k,id,f]=t.dataset.ed.split(':');const arr=k==='t'?DB.trades:DB.crews;const o=arr.find(x=>x.id===id);
     if(o){const v=t.value.trim();if(f==='name'&&!v){render();return}o[f]=v;save()}return}
-  if(t.dataset.it==='tradeId'){syncDraft();const i=draft.items[+t.closest('.sch').dataset.k];const c=crew(i.crewId);if(c&&c.tradeId!==i.tradeId)i.crewId='';drawModal()}
-  if(t.dataset.it==='crewId'){syncDraft();const i=draft.items[+t.closest('.sch').dataset.k];const c=crew(i.crewId);if(c)i.tradeId=c.tradeId;drawModal()}
+  if(t.dataset.it==='tradeId'){syncDraft();const i=draft.items[+t.closest('.sch').dataset.k];const c=crew(i.crewId);if(c&&cT(c).length&&!cT(c).includes(i.tradeId))i.crewId='';drawModal()}
+  if(t.dataset.it==='crewId'){syncDraft();const i=draft.items[+t.closest('.sch').dataset.k];const c=crew(i.crewId);if(c&&cT(c).length&&!cT(c).includes(i.tradeId))i.tradeId=cT(c)[0];drawModal()}
 });
 init();
 }
