@@ -98,7 +98,7 @@ section.set p{margin:0 0 12px;color:var(--mute);font-size:14px}
 .row .use{font-size:13px;color:var(--mute);white-space:nowrap}
 .ov{position:fixed;inset:0;background:rgba(10,11,12,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center}
 @media(min-width:700px){.ov{align-items:center;padding:24px}}
-.modal{background:var(--card);width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:20px}
+.modal{background:var(--card);width:100%;max-width:900px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:20px}
 @media(min-width:700px){.modal{border-radius:16px}}
 .modal h2{margin:0;font-size:22px;font-weight:900}
 .mh{display:flex;gap:10px;align-items:flex-start;margin-bottom:14px}
@@ -110,18 +110,19 @@ section.set p{margin:0 0 12px;color:var(--mute);font-size:14px}
 .pick{display:flex;gap:6px;flex-wrap:wrap}
 .pick label{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:20px;cursor:pointer}
 .pick input{width:18px;height:18px;margin:0;accent-color:#15171a}
-.sch{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) 44px;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.sch{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) 92px 44px;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .sch .note{grid-column:1/-2}
 .sch .del{width:44px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--red);font-size:18px}
-.schh{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) 44px;gap:6px;font-size:13px;color:var(--mute)}
+.mv{display:flex;gap:4px}.mv button{width:44px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--soft);font-size:18px;font-weight:700}.mv button:disabled{opacity:.3;cursor:default}
+.schh{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) 92px 44px;gap:6px;font-size:13px;color:var(--mute)}
 @media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}
-.sch{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}.sch .d1,.sch .d2{grid-row:2}.sch .d1{grid-column:1}.sch .d2{grid-column:2}.sch .note{grid-column:1/-1}.sch .del{grid-row:1;grid-column:3}.schh{display:none}}
+.sch{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 92px}.sch .mv{grid-row:2;grid-column:3}.sch .del{justify-self:end}.sch .d1,.sch .d2{grid-row:2}.sch .d1{grid-column:1}.sch .d2{grid-column:2}.sch .note{grid-column:1/-1}.sch .del{grid-row:1;grid-column:3}.schh{display:none}}
 table{width:100%;border-collapse:collapse;font-size:15px}
 th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-size:13px;color:var(--mute);font-weight:500}
 td.dt{white-space:nowrap}
 .foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;position:sticky;bottom:-20px;background:var(--card);padding:12px 0 4px}
-.out{min-height:36px;padding:0 12px;border-radius:8px;border:1px solid #3a3d42;background:transparent;color:#e5e4df;font-size:14px}
+.hb{min-height:36px;padding:0 12px;border-radius:8px;border:1px solid #3a3d42;background:transparent;color:#e5e4df;font-size:14px}
 .acct{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:#b9bab5}.acct[hidden]{display:none}
 .mtab td{vertical-align:middle}.mtab tr.off{opacity:.5}.mtab td:last-child{display:flex;gap:6px;flex-wrap:wrap}
 .okm{color:var(--grn)!important}
@@ -159,7 +160,7 @@ td.dt{white-space:nowrap}
 </head>
 <body>
 <header>
-  <div class="hrow"><h1><b>工程</b>進度看板</h1><span class="today num" id="today"></span><span class="sync" id="sync"><i></i><span>本機模式</span></span><span class="acct" id="acct" hidden><span id="whoami"></span><button class="out" id="memBtn" hidden>成員</button><button class="out" id="pwBtn">改密碼</button><button class="out" id="outBtn">登出</button></span></div>
+  <div class="hrow"><h1><b>工程</b>進度看板</h1><span class="today num" id="today"></span><span class="sync" id="sync"><i></i><span>本機模式</span></span><span class="acct" id="acct" hidden><span id="whoami"></span><button class="hb" id="memBtn" hidden>成員</button><button class="hb" id="pwBtn">改密碼</button><button class="hb" id="outBtn">登出</button></span></div>
   <div class="who" id="who"></div>
   <nav id="tabs"><button data-tab="cases">案件</button><button data-tab="gantt">時程</button><button data-tab="week">進退場</button><button data-tab="set">設定</button></nav>
 </header>
@@ -355,8 +356,8 @@ const sc=c=>DB.sched[c.id]||{addr:'',note:'',items:[]};
 const owners=c=>Array.isArray(c.owners)?c.owners:[];
 const who=()=>[...new Set(live().flatMap(owners))].sort((a,b)=>a.localeCompare(b,'zh-Hant'));
 function info(p){
-  const it=[...(p.items||[])].filter(i=>i.start&&i.end).sort((a,b)=>a.start.localeCompare(b.start));
-  if(!it.length)return{status:'soon',pct:0,start:null,end:null,now:[],next:null,items:it};
+  const list=(p.items||[]).filter(i=>i.start&&i.end);const it=[...list].sort((a,b)=>a.start.localeCompare(b.start));
+  if(!it.length)return{status:'soon',pct:0,start:null,end:null,now:[],next:null,items:it,list};
   const start=it[0].start,end=it.reduce((m,i)=>i.end>m?i.end:m,it[0].end);
   let tot=0,done=0;
   for(const i of it){const d=diff(i.start,i.end)+1;tot+=d;done+=Math.max(0,Math.min(d,diff(i.start,TODAY)+ (TODAY>i.end?1:0)))}
@@ -364,7 +365,7 @@ function info(p){
   const pct=status==='done'?100:status==='soon'?0:Math.round(done/tot*100);
   const now=it.filter(i=>i.start<=TODAY&&TODAY<=i.end);
   const next=it.find(i=>i.start>TODAY);
-  return{status,pct,start,end,now,next,items:it};
+  return{status,pct,start,end,now,next,items:it,list};
 }
 const mine=c=>UI.who==='all'||owners(c).includes(UI.who);
 
@@ -374,8 +375,8 @@ function gantt(p,inf,labels){
   const x=s=>(diff(a,s)/span*100);
   const tl=TODAY>=a&&TODAY<=add(inf.end,1)?`<div class="tline" style="left:${x(TODAY)}%"></div>`:'';
   const bar=i=>{const t=trade(i.tradeId);return `<i class="${i.end<TODAY?'past':''}" style="left:${x(i.start)}%;width:${Math.max(1.2,(diff(i.start,i.end)+1)/span*100)}%;background:${esc(t.color)}">${labels?esc(crewName(i)):''}</i>`};
-  if(!labels)return `<div class="gantt">${tl}${inf.items.map(i=>`<div class="lane">${bar(i)}</div>`).join('')}</div>`;
-  return inf.items.map(i=>`<div class="gl"><span>${esc(trade(i.tradeId).name)}</span><div class="lane">${tl}${bar(i)}</div></div>`).join('');
+  if(!labels)return `<div class="gantt">${tl}${inf.list.map(i=>`<div class="lane">${bar(i)}</div>`).join('')}</div>`;
+  return inf.list.map(i=>`<div class="gl"><span>${esc(trade(i.tradeId).name)}</span><div class="lane">${tl}${bar(i)}</div></div>`).join('');
 }
 const crewRow=(i,txt)=>{const t=trade(i.tradeId);return `<div class="crew"><span class="dot" style="background:${esc(t.color)}"></span><b>${esc(crewName(i))}</b><span class="t">${esc(t.name)}</span><span class="d num">${txt}</span></div>`};
 
@@ -499,7 +500,7 @@ function drawModal(){
       ${p.note?`<p style="margin:0 0 14px">${esc(p.note)}</p>`:''}
       ${f.items.length?`<div style="margin-bottom:16px">${gantt(p,f,true)}</div>
       <table class="stack"><thead><tr><th>工種</th><th>工班</th><th>進場</th><th>退場</th><th>狀態</th><th>備註</th></tr></thead><tbody>
-      ${f.items.map(i=>{const s=i.end<TODAY?'已退場':i.start>TODAY?'未進場':'施工中';const cr=crew(i.crewId);
+      ${f.list.map(i=>{const s=i.end<TODAY?'已退場':i.start>TODAY?'未進場':'施工中';const cr=crew(i.crewId);
         return `<tr><td>${esc(trade(i.tradeId).name)}</td><td><b>${esc(crewName(i))}</b>${cr&&cr.phone?`<br><a href="tel:${esc(cr.phone)}">${esc(cr.phone)}</a>`:''}</td><td class="dt num">${mdw(i.start)}</td><td class="dt num">${mdw(i.end)}</td><td>${s==='施工中'?'<span class="tag now">施工中</span>':s}</td><td>${esc(i.note)}</td></tr>`}).join('')}
       </tbody></table>`:'<div class="empty">這個案子還沒排工班</div>'}
       <div class="foot"><button class="btn pri" data-act="edit">${f.items.length?'編輯工班排程':'開始排工班'}</button><button class="btn" data-act="close">關閉</button></div></div></div>`;
@@ -513,12 +514,12 @@ function drawModal(){
     <label class="f"><span>施工備註</span><textarea id="fNote">${esc(p.note)}</textarea></label>
     <h3 style="margin:18px 0 6px">工班排程</h3>
     ${DB.crews.length?'':'<p class="meta">還沒有建立工班，可以先到「設定」新增，或先排工種、工班之後再補。</p>'}
-    <div class="schh"><span>工種</span><span>工班</span><span>進場</span><span>退場</span><span></span></div>
+    <div class="schh"><span>工種</span><span>工班</span><span>進場</span><span>退場</span><span>順序</span><span></span></div>
     ${p.items.map((i,k)=>`<div class="sch" data-k="${k}">
       <select data-it="tradeId" aria-label="工種">${tOpts(i)}</select><select data-it="crewId" aria-label="工班">${crewOpts(i)}</select>
       <input class="d1" type="date" value="${esc(i.start)}" data-it="start" aria-label="進場日"><input class="d2" type="date" value="${esc(i.end)}" data-it="end" aria-label="退場日">
-      <button class="del" data-rm="${k}" aria-label="移除">×</button><input class="note" type="text" value="${esc(i.note)}" placeholder="備註（選填）" data-it="note"></div>`).join('')}
-    <button class="btn sm" data-act="addItem" style="margin-top:8px">＋ 加一組工班</button>
+      <span class="mv"><button data-mv="${k}:-1" aria-label="上移" ${k===0?'disabled':''}>↑</button><button data-mv="${k}:1" aria-label="下移" ${k===p.items.length-1?'disabled':''}>↓</button></span><button class="del" data-rm="${k}" aria-label="移除">×</button><input class="note" type="text" value="${esc(i.note)}" placeholder="備註（選填）" data-it="note"></div>`).join('')}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn sm" data-act="addItem">＋ 加一組工班</button>${p.items.length>1?'<button class="btn sm" data-act="sortItems">依進場日排序</button>':''}</div>
     <p id="err" style="color:var(--red);margin:10px 0 0"></p>
     <div class="foot"><button class="btn pri" data-act="saveCase">儲存</button><button class="btn" data-act="cancel">取消</button></div></div></div>`;
 }
@@ -529,13 +530,14 @@ function syncDraft(){
 }
 
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-who],[data-tab],[data-filter],[data-gw],[data-gnav],[data-open],[data-act],[data-del],[data-rm]');if(!t)return;
+  const t=e.target.closest('[data-who],[data-tab],[data-filter],[data-gw],[data-gnav],[data-open],[data-act],[data-del],[data-rm],[data-mv]');if(!t)return;
   if(t.dataset.who){UI.who=t.dataset.who;saveUI();render();return}
   if(t.dataset.tab){UI.tab=t.dataset.tab;saveUI();render();window.scrollTo(0,0);return}
   if(t.dataset.filter){UI.filter=t.dataset.filter;saveUI();render();return}
   if(t.dataset.gw){UI.gw=+t.dataset.gw;saveUI();render();return}
   if(t.dataset.gnav!==undefined){const n=+t.dataset.gnav;UI.goff=n===0?0:UI.goff+n*Math.max(1,UI.gw/2);lastG='x';render();if(n===0){const g=document.getElementById('gwrap');if(g)g.scrollLeft=Math.max(0,(diff(gBase(),TODAY)-3)*DW)}return}
   if(t.dataset.open&&!editing){openCase(t.dataset.open);return}
+  if(t.dataset.mv){syncDraft();const[k,d]=t.dataset.mv.split(':').map(Number);const j=k+d;if(j<0||j>=draft.items.length)return;[draft.items[k],draft.items[j]]=[draft.items[j],draft.items[k]];drawModal();const b=document.querySelector(`[data-mv="${j}:${d}"]`)||document.querySelector(`[data-mv="${j}:${-d}"]`);if(b)b.focus();return}
   if(t.dataset.rm){syncDraft();draft.items.splice(+t.dataset.rm,1);drawModal();return}
   if(t.dataset.del){
     if(!t.classList.contains('armed')){t.classList.add('armed');t.textContent='確定刪除？';setTimeout(()=>{t.classList.remove('armed');t.textContent='刪除'},3000);return}
@@ -551,9 +553,9 @@ document.addEventListener('click',e=>{
   if(a==='addItem'){syncDraft();const last=draft.items[draft.items.length-1];const s=last&&last.end?add(last.end,1):TODAY;
     draft.items.push({id:uid(),tradeId:DB.trades[0]?DB.trades[0].id:'',crewId:'',start:s,end:add(s,6),note:''});drawModal();
     const rows=document.querySelectorAll('.sch');const r=rows[rows.length-1];if(r&&r.scrollIntoView)r.scrollIntoView({block:'center'});return}
+  if(a==='sortItems'){syncDraft();draft.items.sort((x,y)=>(x.start||'').localeCompare(y.start||''));drawModal();return}
   if(a==='saveCase'){syncDraft();const err=document.getElementById('err');
     const bad=draft.items.find(i=>!i.start||!i.end||i.end<i.start);if(bad){err.textContent='有一組工班的退場日早於進場日或日期空白';return}
-    draft.items.sort((x,y)=>x.start.localeCompare(y.start));
     DB.sched[editing]={addr:draft.addr||'',note:draft.note||'',items:draft.items};mode='view';save(editing);return}
   if(a==='addTrade'){DB.trades.push({id:uid(),name:'新工種',color:'#607d8b'});save();return}
   if(a==='addCrew'){DB.crews.push({id:uid(),name:'新工班',tradeIds:[],phone:''});save();return}
