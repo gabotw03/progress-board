@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>工程進度看板</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Manrope:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 工地現場的白板，直接、好掃讀，不花俏
+   IDEA: 工地出入口的施工進度告示板＋排班表
+   PICTURE: 每案一張卡：進度條、今日在場工班、每個工班一條的小甘特圖與今日線
+   COLOUR and TYPE: 混凝土灰底、黑色頂欄、安全黃為唯一強調；工種各有色；Noto Sans TC + Manrope 數字
+   LAYOUT: 頂欄篩選設計師 → 數字列 → 分頁（案件／進退場／設定），手機單欄 */
+:root{color-scheme:light dark;
+--bg:light-dark(#efeee9,#111214);--card:light-dark(#fff,#1b1d20);--ink:light-dark(#15171a,#ecebe6);
+--mute:light-dark(#686b70,#9a9da3);--line:light-dark(#dddcd5,#2c2f33);--soft:light-dark(#f6f5f1,#232529);
+--top:#15171a;--y:#f5c400;--yInk:#15171a;--red:#d64545;--grn:#2e9d57}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.num{font-family:Manrope,"Noto Sans TC",sans-serif;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+header{background:var(--top);color:#f2f1ec;padding:18px max(4vw,16px) 0;position:sticky;top:0;z-index:5}
+.hrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;max-width:1240px;margin:0 auto}
+h1{font-size:clamp(22px,4vw,30px);line-height:1.1;margin:0;font-weight:900;letter-spacing:.02em}
+h1 b{background:var(--y);color:var(--yInk);padding:0 .25em;margin-right:.15em}
+.today{color:#b9bab5;font-size:14px}
+.sync{margin-left:auto;font-size:13px;color:#b9bab5;display:flex;align-items:center;gap:6px}
+.sync i{width:8px;height:8px;border-radius:50%;background:#888}.sync.on i{background:#4cd07d}
+.who{display:flex;gap:8px;overflow-x:auto;padding:14px 0 12px;max-width:1240px;margin:0 auto;scrollbar-width:none}
+.who button{flex:none;min-height:40px;padding:0 16px;border-radius:20px;border:1px solid #3a3d42;background:transparent;color:#e5e4df;font-weight:500}
+.who button.on{background:var(--y);color:var(--yInk);border-color:var(--y);font-weight:700}
+.who small{opacity:.7;margin-left:4px}
+nav{display:flex;gap:4px;max-width:1240px;margin:0 auto}
+nav button{flex:1 1 0;max-width:180px;min-height:44px;border:0;background:transparent;color:#a9aaa5;border-bottom:3px solid transparent;font-weight:700}
+nav button.on{color:#fff;border-color:var(--y)}
+main{max-width:1240px;margin:0 auto;padding:20px max(4vw,16px) 60px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.stat .num{font-size:clamp(26px,5vw,34px);font-weight:800;line-height:1}
+.stat span{display:block;color:var(--mute);font-size:13px;margin-top:6px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px;overflow-x:auto}
+.seg button{border:0;background:transparent;min-height:38px;padding:0 14px;border-radius:7px;white-space:nowrap;color:var(--mute);font-weight:500}
+.seg button.on{background:var(--ink);color:var(--bg);font-weight:700}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:700}
+.btn.pri{background:var(--y);color:var(--yInk);border-color:var(--y)}
+.btn.dan{color:var(--red)}.btn.dan.armed{background:var(--red);color:#fff;border-color:var(--red)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.right{margin-left:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:12px;transition:transform .15s}
+.card:hover{transform:translateY(-2px)}
+@media (prefers-reduced-motion:reduce){.card{transition:none}.card:hover{transform:none}}
+.ctop{display:flex;gap:10px;align-items:flex-start}
+.ctop h3{margin:0;font-size:20px;line-height:1.25;font-weight:900}
+.addr{color:var(--mute);font-size:14px}
+.badge{flex:none;margin-left:auto;font-size:13px;font-weight:700;padding:3px 10px;border-radius:6px;white-space:nowrap}
+.b-run{background:var(--y);color:var(--yInk)}.b-soon{background:var(--soft);color:var(--ink);border:1px solid var(--line)}.b-done{background:var(--grn);color:#fff}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:13px;padding:2px 9px;border-radius:12px;background:var(--soft);border:1px solid var(--line);white-space:nowrap}
+.prog{display:flex;align-items:center;gap:10px}
+.track{flex:1;height:10px;border-radius:5px;background:var(--soft);border:1px solid var(--line);overflow:hidden}
+.track i{display:block;height:100%;background:var(--ink)}
+.prog .num{font-weight:800;font-size:18px;width:3.2em;text-align:right}
+.meta{font-size:14px;color:var(--mute)}
+.lbl{font-size:13px;color:var(--mute);margin-bottom:4px}
+.crew{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;background:var(--soft);margin-top:4px;font-size:15px}
+.crew .dot{width:10px;height:10px;border-radius:3px;flex:none}
+.crew b{font-weight:700}.crew .t{color:var(--mute);font-size:14px}
+.crew .d{margin-left:auto;font-size:13px;white-space:nowrap;color:var(--mute)}
+.none{color:var(--mute);font-size:14px;padding:6px 0}
+.gantt{position:relative;padding-top:2px}
+.lane{position:relative;height:9px;margin-bottom:3px}
+.lane i{position:absolute;top:0;bottom:0;border-radius:3px}
+.lane i.past{opacity:.35}
+.tline{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--red);z-index:1}
+.gl{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:8px;align-items:center;font-size:13px;margin-bottom:4px}
+.gl .lane{height:16px;margin:0}
+.gl .lane i{display:flex;align-items:center;padding-left:5px;color:#fff;font-size:11px;white-space:nowrap;overflow:hidden}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:40px 20px;text-align:center;color:var(--mute)}
+.day{margin-bottom:18px}
+.day h4{margin:0 0 8px;font-size:16px;display:flex;gap:8px;align-items:baseline}
+.day h4 small{color:var(--mute);font-weight:400}
+.ev{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:6px;cursor:pointer}
+.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:5px;white-space:nowrap}
+.tag.in{background:var(--y);color:var(--yInk)}.tag.out{background:var(--ink);color:var(--bg)}.tag.now{background:var(--grn);color:#fff}
+.ev .p{margin-left:auto;color:var(--mute);font-size:14px;text-align:right}
+section.set{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+section.set h2{font-size:18px;margin:0 0 4px}
+section.set p{margin:0 0 12px;color:var(--mute);font-size:14px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}
+.row input[type=text],.row input[type=tel],.row select{min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 10px;flex:1 1 140px}
+.row input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:3px;flex:none}
+.row .use{font-size:13px;color:var(--mute);white-space:nowrap}
+.ov{position:fixed;inset:0;background:rgba(10,11,12,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+@media(min-width:700px){.ov{align-items:center;padding:24px}}
+.modal{background:var(--card);width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:20px}
+@media(min-width:700px){.modal{border-radius:16px}}
+.modal h2{margin:0;font-size:22px;font-weight:900}
+.mh{display:flex;gap:10px;align-items:flex-start;margin-bottom:14px}
+.x{margin-left:auto;width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--soft);font-size:20px;flex:none}
+.f{display:block;margin-bottom:12px}
+.f>span{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.f input,.f textarea,.sch input,.sch select{width:100%;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 10px}
+.f textarea{padding:8px 10px;min-height:70px}
+.pick{display:flex;gap:6px;flex-wrap:wrap}
+.pick label{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:20px;cursor:pointer}
+.pick input{width:18px;height:18px;margin:0;accent-color:#15171a}
+.sch{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) 44px;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.sch .note{grid-column:1/-2}
+.sch .del{width:44px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--red);font-size:18px}
+.schh{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) 44px;gap:6px;font-size:13px;color:var(--mute)}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sch{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}.sch .d1,.sch .d2{grid-row:2}.sch .d1{grid-column:1}.sch .d2{grid-column:2}.sch .note{grid-column:1/-1}.sch .del{grid-row:1;grid-column:3}.schh{display:none}}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:500}
+td.dt{white-space:nowrap}
+.foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;position:sticky;bottom:-20px;background:var(--card);padding:12px 0 4px}
+.out{min-height:36px;padding:0 12px;border-radius:8px;border:1px solid #3a3d42;background:transparent;color:#e5e4df;font-size:14px}
+.acct{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:#b9bab5}.acct[hidden]{display:none}
+.mtab td{vertical-align:middle}.mtab tr.off{opacity:.5}.mtab td:last-child{display:flex;gap:6px;flex-wrap:wrap}
+.okm{color:var(--grn)!important}
+.login{position:fixed;inset:0;z-index:30;background:var(--top);display:flex;align-items:center;justify-content:center;padding:20px}
+.login[hidden]{display:none}
+.lbox{background:var(--card);width:100%;max-width:380px;border-radius:16px;padding:24px}
+.lbox h2{margin:0;font-size:26px;font-weight:900}.lbox h2 b{background:var(--y);color:var(--yInk);padding:0 .2em;margin-right:.1em}
+.lbox>p{color:var(--mute);margin:4px 0 18px;font-size:14px}.lerr{color:var(--red);min-height:1.4em;font-size:14px;margin:0 0 10px}
+.sample{font-size:13px;color:var(--mute);margin-top:24px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:4.5em;margin-inline-start:-5em;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow"><h1><b>工程</b>進度看板</h1><span class="today num" id="today"></span><span class="sync" id="sync"><i></i><span>本機模式</span></span><span class="acct" id="acct" hidden><span id="whoami"></span><button class="out" id="memBtn" hidden>成員</button><button class="out" id="pwBtn">改密碼</button><button class="out" id="outBtn">登出</button></span></div>
+  <div class="who" id="who"></div>
+  <nav id="tabs"><button data-tab="cases">案件</button><button data-tab="week">進退場</button><button data-tab="set">設定</button></nav>
+</header>
+<main id="main"></main>
+<div id="ovl"></div><div id="ovl2"></div>
+<div class="login" id="login" hidden><form class="lbox" id="lform">
+  <h2><b>工程</b>進度看板</h2><p>用案件看板的帳號登入</p>
+  <label class="f"><span>用戶名稱</span><input id="l_name" autocomplete="username" required></label>
+  <label class="f"><span>密碼</span><input id="l_pw" type="password" autocomplete="current-password" required></label>
+  <p class="lerr" id="l_err"></p><button class="btn pri" id="l_btn" style="width:100%">登入</button>
+</form></div>
+<script>
+{
+const FIREBASE_CONFIG = {apiKey:"AIzaSyCo0UXrO8WXen4vnw4nevhRpExewh1_Z2Y",authDomain:"gabo-case-board.firebaseapp.com",projectId:"gabo-case-board",storageBucket:"gabo-case-board.firebasestorage.app",messagingSenderId:"260137172326",appId:"1:260137172326:web:d0c84559017aa2edb55ca7"};
+const FB_DOC=['progressBoard','main'];
+const KEY='gaboProgressBoard2', UKEY='gaboProgressUI';
+
+const pad=n=>String(n).padStart(2,'0');
+const d2s=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const s2d=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const add=(s,n)=>{const d=s2d(s);d.setDate(d.getDate()+n);return d2s(d)};
+const diff=(a,b)=>Math.round((s2d(b)-s2d(a))/864e5);
+const TODAY=d2s(new Date());
+const WK='日一二三四五六';
+const md=s=>{const d=s2d(s);return (d.getMonth()+1)+'/'+d.getDate()};
+const mdw=s=>md(s)+'（'+WK[s2d(s).getDay()]+'）';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+
+function seedBoard(){
+  const T=['拆除:#8d6e63','水電:#1e88e5','泥作:#8a8f96','空調:#00897b','木作:#c0762a','油漆:#d64545','系統櫃:#7e57c2','清潔:#2e9d57']
+    .map((x,i)=>({id:'t'+i,name:x.split(':')[0],color:x.split(':')[1]}));
+  return {trades:T,crews:[],sched:{}};
+}
+function demo(){
+  const B=seedBoard();
+  B.crews=[['宏昌拆除',0],['阿明水電',1],['建興泥作',2],['冷氣王空調',3],['老吳木作',4],['品亮油漆',5],['好室系統櫃',6],['潔淨清潔',7],['大成水電',1]].map((x,i)=>({id:'c'+i,name:x[0],tradeId:'t'+x[1],phone:''}));
+  const s=(c,a,b,note='')=>({id:uid(),tradeId:B.crews.find(x=>x.id===c).tradeId,crewId:c,start:add(TODAY,a),end:add(TODAY,b),note});
+  const P=[{id:'p1',name:'新北章宅案',owners:['多多']},{id:'p2',name:'桃園李宅案',owners:['多多','小葳']},{id:'p3',name:'信義陳宅案',owners:['阿哲']},{id:'p4',name:'新莊林宅案',owners:['多多']},{id:'p5',name:'竹北黃宅案',owners:['小葳']}].map(p=>({...p,status:'施工中'}));
+  B.sched={p1:{addr:'新北市板橋區',note:'',items:[s('c0',-40,-36),s('c1',-35,-25),s('c2',-24,-12,'浴室防水'),s('c3',-11,-6),s('c4',-5,8,'天花板＋電視牆'),s('c1',2,3,'燈具配線'),s('c5',9,18),s('c6',19,22),s('c7',23,23)]},
+    p2:{addr:'桃園市中壢區',note:'',items:[s('c0',-60,-56),s('c8',-55,-44),s('c2',-43,-30),s('c4',-29,-12),s('c5',-11,-1),s('c6',0,4,'廚具同步進場'),s('c7',6,6)]},
+    p3:{addr:'台北市信義區',note:'',items:[s('c0',-8,-5),s('c1',-4,6,'全室換管'),s('c3',4,7),s('c2',7,20),s('c4',21,40),s('c5',41,50),s('c6',51,55),s('c7',56,56)]},
+    p4:{addr:'新北市新莊區',note:'管委會施工申請已送',items:[s('c0',5,8),s('c8',9,18),s('c2',19,28),s('c4',29,44)]}};
+  return {B,P};
+}
+
+let DB=null, CASES=[], ref=null, fbOn=false, gotB=false, gotP=false;
+let UI={who:'all',tab:'cases',filter:'all'};
+try{Object.assign(UI,JSON.parse(localStorage.getItem(UKEY)||'{}'))}catch(e){}
+if(!['all','on','none'].includes(UI.filter))UI.filter='all';
+const saveUI=()=>{try{localStorage.setItem(UKEY,JSON.stringify(UI))}catch(e){}};
+const clean=o=>JSON.parse(JSON.stringify(o));
+function save(path){
+  if(fbOn&&ref){
+    const p=path?ref.update({['sched.'+path]:clean(DB.sched[path]||null)}):ref.set(clean(DB));
+    p.catch(e=>setSync(authMsg(e),false));
+  }else{try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}}
+  render();
+}
+function setSync(t,on){const s=document.getElementById('sync');s.className='sync'+(on?' on':'');s.lastChild.textContent=t}
+function loadScript(u){return new Promise((r,j)=>{const s=document.createElement('script');s.src=u;s.onload=r;s.onerror=j;setTimeout(j,8000);document.head.appendChild(s)})}
+const PEP="#gb";
+const keyOf=n=>[...new TextEncoder().encode(n.trim().toLowerCase())].map(b=>b.toString(16).padStart(2,"0")).join("");
+function authMsg(e){const c=e&&e.code||"";
+  if(["nouser","auth/invalid-credential","auth/wrong-password","auth/user-not-found","auth/invalid-login-credentials"].includes(c))return "用戶名稱或密碼錯誤。";
+  if(c==="auth/too-many-requests")return "嘗試次數太多，請稍後再試。";
+  if(c==="auth/network-request-failed")return "網路連線失敗。";
+  if(c==="permission-denied")return "沒有權限（資料庫規則尚未加入進度看板）";
+  if(c==="disabled")return "這個帳號已停用，請找管理員。";
+  return "發生錯誤："+(c||"請再試一次")}
+let unsubs=[],me=null,MEM=[],memOpen=false,resetT=null;
+const DOMAIN='gabo-board.app';const mailOf=(k,v)=>`u${k}-${v}@${DOMAIN}`;const rnd=()=>Math.random().toString(36).slice(2,7);
+const $=id=>document.getElementById(id);
+function showLogin(msg){document.getElementById('login').hidden=false;document.getElementById('acct').hidden=true;closeM();document.getElementById('l_err').textContent=msg||'';document.getElementById('l_btn').disabled=false}
+async function enter(u){
+  const fs=firebase.firestore();
+  let m;try{m=await fs.collection('members').doc(u.uid).get();
+    if(!m.exists||!m.data().active||m.data().replaced){await firebase.auth().signOut();showLogin(authMsg({code:'disabled'}));return}
+  }catch(e){await firebase.auth().signOut();showLogin(authMsg(e));return}
+  me={uid:u.uid,email:u.email,...m.data()};
+  document.getElementById('login').hidden=true;document.getElementById('acct').hidden=false;drawMe();
+  unsubs.push(fs.collection('members').onSnapshot(sn=>{MEM=sn.docs.map(d=>({...d.data(),uid:d.id}));
+    const mine=MEM.find(x=>x.uid===me.uid);if(!mine||!mine.active||mine.replaced){firebase.auth().signOut();return}
+    me={...me,...mine};drawMe();if(memOpen)drawMembers()},()=>{}));
+  setSync('連線中…',false);
+  const ok=()=>{if(gotB&&gotP){fbOn=true;setSync('已同步',true);render()}};
+  unsubs.push(fs.collection('projects').onSnapshot(sn=>{CASES=sn.docs.map(d=>({...d.data(),id:d.id}));gotP=true;ok()},e=>setSync('案件讀取失敗：'+authMsg(e),false)));
+  unsubs.push(ref.onSnapshot(sn=>{if(sn.exists){DB=sn.data();DB.sched=DB.sched||{};DB.crews=DB.crews||[];DB.trades=DB.trades||[]}else{DB=seedBoard();ref.set(DB)}gotB=true;ok()},e=>setSync(authMsg(e),false)));
+}
+function drawMe(){$('whoami').textContent=me.name+(me.role==='admin'?'（管理員）':'');$('memBtn').hidden=me.role!=='admin'}
+function closeM(){memOpen=false;resetT=null;const o=document.getElementById('ovl2');if(o)o.innerHTML=''}
+function shell(title,body){$('ovl2').innerHTML=`<div class="ov" data-m="bg"><div class="modal" role="dialog" aria-modal="true"><div class="mh"><h2>${title}</h2><button class="x" data-m="close" aria-label="關閉">×</button></div>${body}</div></div>`}
+function mMsg(t,ok){const e=$('m_err');if(e){e.className='lerr'+(ok?' okm':'');e.textContent=t}}
+function drawMembers(){
+  if(!me||me.role!=='admin'){closeM();return}
+  const keep={n:$('m_name')?.value||'',p:$('m_pw')?.value||'',msg:$('m_err')?.textContent||'',ok:$('m_err')?.classList.contains('okm')};
+  const list=MEM.filter(m=>!m.replaced).sort((a,b)=>(b.active-a.active)||((a.role==='admin'?-1:1)-(b.role==='admin'?-1:1))||String(a.name).localeCompare(String(b.name),'zh-Hant'));
+  shell('成員管理',`<p class="meta" style="margin:0 0 12px">帳號和案件看板共用，在這裡或案件看板改都會同步。</p>
+  <table class="mtab stack"><thead><tr><th>名稱</th><th>權限</th><th>狀態</th><th>操作</th></tr></thead><tbody>
+  ${list.map(m=>{const self=m.uid===me.uid;return `<tr class="${m.active?'':'off'}"><td><b>${esc(m.name)}</b>${self?'（你）':''}</td><td>${m.role==='admin'?'管理員':'成員'}</td><td>${m.active?'使用中':'已停用'}</td><td>${self?'':`<button class="btn sm" data-m="reset" data-u="${esc(m.uid)}">重設密碼</button><button class="btn sm" data-m="role" data-u="${esc(m.uid)}">${m.role==='admin'?'取消管理員':'設為管理員'}</button><button class="btn sm ${m.active?'dan':''}" data-m="active" data-u="${esc(m.uid)}">${m.active?'停用':'啟用'}</button>`}</td></tr>`}).join('')}
+  </tbody></table>
+  ${resetT?`<div class="set" style="margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:10px"><b>重設「${esc(resetT.name)}」的密碼</b>
+    <label class="f" style="margin-top:8px"><span>新密碼（至少 4 碼）</span><input id="r_pw" type="text" autocomplete="off"></label>
+    <div style="display:flex;gap:8px"><button class="btn pri sm" data-m="resetGo">確定重設</button><button class="btn sm" data-m="resetCancel">取消</button></div></div>`:''}
+  <h3 style="margin:20px 0 8px">新增成員</h3>
+  <label class="f"><span>用戶名稱</span><input id="m_name" autocomplete="off"></label>
+  <label class="f"><span>預設密碼（至少 4 碼）</span><input id="m_pw" type="text" autocomplete="off"></label>
+  <p class="lerr" id="m_err"></p>
+  <div class="foot"><button class="btn pri" data-m="add">新增成員</button><button class="btn" data-m="close">關閉</button></div>`);
+  $('m_name').value=keep.n;$('m_pw').value=keep.p;mMsg(keep.msg,keep.ok);
+}
+function drawPw(){memOpen=false;shell('修改我的密碼',`<label class="f"><span>目前密碼</span><input id="p_cur" type="password" autocomplete="current-password"></label>
+  <label class="f"><span>新密碼（至少 4 碼）</span><input id="p_new" type="password" autocomplete="new-password"></label>
+  <label class="f"><span>再輸入一次新密碼</span><input id="p_new2" type="password" autocomplete="new-password"></label>
+  <p class="lerr" id="m_err"></p><div class="foot"><button class="btn pri" data-m="pwGo">更新密碼</button><button class="btn" data-m="close">取消</button></div>`)}
+let auth2=null;
+async function makeAccount(k,pw){
+  if(!auth2)auth2=firebase.initializeApp(FIREBASE_CONFIG,'admin2').auth();
+  const em=mailOf(k,rnd());const cred=await auth2.createUserWithEmailAndPassword(em,pw+PEP);
+  const id=cred.user.uid;await auth2.signOut();return {uid:id,em};
+}
+async function memClick(e){
+  const t=e.target.closest('[data-m]');if(!t)return;const a=t.dataset.m;const fs=firebase.firestore();
+  if(a==='bg'&&e.target!==t)return;
+  if(a==='bg'||a==='close'){closeM();return}
+  if(a==='pwGo'){const cur=$('p_cur').value,n1=$('p_new').value,n2=$('p_new2').value;
+    if(n1.length<4){mMsg('新密碼至少 4 碼。');return}if(n1!==n2){mMsg('兩次輸入的新密碼不一樣。');return}
+    t.disabled=true;try{const u=firebase.auth().currentUser;
+      await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,cur+PEP));
+      await u.updatePassword(n1+PEP);mMsg('密碼已更新，案件看板也會用新密碼。',true);setTimeout(closeM,1200)}
+    catch(x){t.disabled=false;mMsg(['auth/invalid-credential','auth/wrong-password'].includes(x.code)?'目前密碼不正確。':authMsg(x))}
+    return}
+  if(!me||me.role!=='admin')return;
+  if(a==='add'){const name=$('m_name').value.trim(),pw=$('m_pw').value;
+    if(!name){mMsg('請輸入用戶名稱。');return}if(keyOf(name).length>54){mMsg('用戶名稱太長。');return}if(pw.length<4){mMsg('預設密碼至少 4 碼。');return}
+    const k=keyOf(name);t.disabled=true;mMsg('新增中…');
+    try{if((await fs.collection('logins').doc(k).get()).exists){mMsg('這個用戶名稱已經有人用了。');return}
+      const {uid:nu,em}=await makeAccount(k,pw);
+      await fs.collection('members').doc(nu).set({name,key:k,role:'member',active:true,created:new Date().toISOString()});
+      await fs.collection('logins').doc(k).set({email:em});
+      $('m_name').value='';$('m_pw').value='';mMsg(`已新增「${name}」，請把用戶名稱和密碼告訴他。`,true)}
+    catch(x){mMsg(authMsg(x))}finally{t.disabled=false}
+    return}
+  const m=MEM.find(x=>x.uid===t.dataset.u);
+  if(a==='resetCancel'){resetT=null;drawMembers();return}
+  if(a==='resetGo'){const r=resetT,pw=$('r_pw').value;if(!r)return;if(pw.length<4){mMsg('新密碼至少 4 碼。');return}
+    t.disabled=true;mMsg('重設中…');
+    try{const k=r.key||keyOf(r.name);const {uid:nu,em}=await makeAccount(k,pw);
+      await fs.collection('members').doc(nu).set({name:r.name,key:k,role:r.role||'member',active:r.active!==false,created:new Date().toISOString()});
+      await fs.collection('members').doc(r.uid).update({active:false,replaced:true});
+      await fs.collection('logins').doc(k).set({email:em});
+      resetT=null;drawMembers();mMsg(`「${r.name}」的密碼已重設。`,true)}
+    catch(x){t.disabled=false;mMsg(authMsg(x))}
+    return}
+  if(!m)return;
+  try{
+    if(a==='active')await fs.collection('members').doc(m.uid).update({active:!m.active});
+    else if(a==='role')await fs.collection('members').doc(m.uid).update({role:m.role==='admin'?'member':'admin'});
+    else if(a==='reset'){resetT=m;drawMembers();$('r_pw').focus()}
+  }catch(x){mMsg(authMsg(x))}
+}
+async function init(){
+  try{
+    const v='10.12.2';
+    for(const n of ['app','auth','firestore'])await loadScript(`https://www.gstatic.com/firebasejs/${v}/firebase-${n}-compat.js`);
+    firebase.initializeApp(FIREBASE_CONFIG);
+    ref=firebase.firestore().collection(FB_DOC[0]).doc(FB_DOC[1]);
+    firebase.auth().onAuthStateChanged(u=>{if(u)enter(u);else{unsubs.forEach(f=>f());unsubs=[];fbOn=gotB=gotP=false;showLogin('')}});
+    document.getElementById('lform').addEventListener('submit',async e=>{e.preventDefault();
+      const name=document.getElementById('l_name').value.trim(),pw=document.getElementById('l_pw').value,err=document.getElementById('l_err'),b=document.getElementById('l_btn');
+      if(!name||!pw)return;b.disabled=true;err.textContent='登入中…';
+      try{const lg=await firebase.firestore().collection('logins').doc(keyOf(name)).get();
+        if(!lg.exists)throw {code:'nouser'};
+        await firebase.auth().signInWithEmailAndPassword(lg.data().email,pw+PEP)}
+      catch(x){b.disabled=false;err.textContent=authMsg(x)}});
+    document.getElementById('outBtn').addEventListener('click',()=>firebase.auth().signOut());
+    $('memBtn').addEventListener('click',()=>{memOpen=true;resetT=null;drawMembers()});
+    $('pwBtn').addEventListener('click',drawPw);
+    $('ovl2').addEventListener('click',memClick);
+    return;
+  }catch(e){setSync('預覽模式（範例資料）',false)}
+  const d=demo();CASES=d.P;
+  try{const j=localStorage.getItem(KEY);DB=j?JSON.parse(j):d.B}catch(e){DB=d.B}
+  render();
+}
+
+const trade=id=>DB.trades.find(t=>t.id===id)||{name:'未分類',color:'#999'};
+const crew=id=>DB.crews.find(c=>c.id===id);
+const crewName=it=>crew(it.crewId)?.name||'未指定工班';
+const live=()=>CASES.filter(c=>c.status==='施工中');
+const sc=c=>DB.sched[c.id]||{addr:'',note:'',items:[]};
+const owners=c=>Array.isArray(c.owners)?c.owners:[];
+const who=()=>[...new Set(live().flatMap(owners))].sort((a,b)=>a.localeCompare(b,'zh-Hant'));
+function info(p){
+  const it=[...(p.items||[])].filter(i=>i.start&&i.end).sort((a,b)=>a.start.localeCompare(b.start));
+  if(!it.length)return{status:'soon',pct:0,start:null,end:null,now:[],next:null,items:it};
+  const start=it[0].start,end=it.reduce((m,i)=>i.end>m?i.end:m,it[0].end);
+  let tot=0,done=0;
+  for(const i of it){const d=diff(i.start,i.end)+1;tot+=d;done+=Math.max(0,Math.min(d,diff(i.start,TODAY)+ (TODAY>i.end?1:0)))}
+  const status=TODAY<start?'soon':TODAY>end?'done':'run';
+  const pct=status==='done'?100:status==='soon'?0:Math.round(done/tot*100);
+  const now=it.filter(i=>i.start<=TODAY&&TODAY<=i.end);
+  const next=it.find(i=>i.start>TODAY);
+  return{status,pct,start,end,now,next,items:it};
+}
+const mine=c=>UI.who==='all'||owners(c).includes(UI.who);
+
+function gantt(p,inf,labels){
+  if(!inf.items.length)return '<div class="none">尚未排工班</div>';
+  const a=add(inf.start,-1),span=diff(a,add(inf.end,1))||1;
+  const x=s=>(diff(a,s)/span*100);
+  const tl=TODAY>=a&&TODAY<=add(inf.end,1)?`<div class="tline" style="left:${x(TODAY)}%"></div>`:'';
+  const bar=i=>{const t=trade(i.tradeId);return `<i class="${i.end<TODAY?'past':''}" style="left:${x(i.start)}%;width:${Math.max(1.2,(diff(i.start,i.end)+1)/span*100)}%;background:${esc(t.color)}">${labels?esc(crewName(i)):''}</i>`};
+  if(!labels)return `<div class="gantt">${tl}${inf.items.map(i=>`<div class="lane">${bar(i)}</div>`).join('')}</div>`;
+  return inf.items.map(i=>`<div class="gl"><span>${esc(trade(i.tradeId).name)}</span><div class="lane">${tl}${bar(i)}</div></div>`).join('');
+}
+const crewRow=(i,txt)=>{const t=trade(i.tradeId);return `<div class="crew"><span class="dot" style="background:${esc(t.color)}"></span><b>${esc(crewName(i))}</b><span class="t">${esc(t.name)}</span><span class="d num">${txt}</span></div>`};
+
+function renderWho(){
+  const L=live(),cnt=n=>L.filter(c=>n==='all'||owners(c).includes(n)).length;
+  const names=who();if(UI.who!=='all'&&!names.includes(UI.who))UI.who='all';
+  document.getElementById('who').innerHTML=[['all','全部'],...names.map(n=>[n,n])].map(d=>
+    `<button data-who="${esc(d[0])}" class="${UI.who===d[0]?'on':''}">${esc(d[1])}<small class="num">${cnt(d[0])}</small></button>`).join('');
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===UI.tab));
+}
+function stats(list){
+  const run=list.length;
+  const all=list.flatMap(c=>sc(c).items);
+  const on=all.filter(i=>i.start<=TODAY&&TODAY<=i.end).length;
+  const w=add(TODAY,7);
+  const inn=all.filter(i=>i.start>TODAY&&i.start<=w).length, out=all.filter(i=>i.end>=TODAY&&i.end<=w).length;
+  return `<div class="stats"><div class="stat"><div class="num">${run}</div><span>施工中案件</span></div><div class="stat"><div class="num">${on}</div><span>今日在場工班</span></div><div class="stat"><div class="num">${inn}</div><span>7 天內進場</span></div><div class="stat"><div class="num">${out}</div><span>7 天內退場</span></div></div>`;
+}
+function renderCases(){
+  const list=live().filter(mine);
+  const F=[['all','全部施工中'],['on','今日有工班'],['none','尚未排工班']];
+  let show=list.filter(c=>{const f=info(sc(c));return UI.filter==='all'||(UI.filter==='on'?f.now.length>0:!f.items.length)});
+  show.sort((a,b)=>{const x=info(sc(a)),y=info(sc(b));return (!x.items.length)-(!y.items.length)||String(x.end||'').localeCompare(String(y.end||''))});
+  const cards=show.map(c=>{const p=sc(c),f=info(p);
+    const meta=!f.items.length?'還沒排工班，點進來新增':f.status==='run'?`第 <span class="num">${diff(f.start,TODAY)+1}</span> 天／共 <span class="num">${diff(f.start,f.end)+1}</span> 天 · 預計 <span class="num">${md(f.end)}</span> 完工（剩 ${diff(TODAY,f.end)} 天）`
+      :f.status==='soon'?`<span class="num">${mdw(f.start)}</span> 第一組工班進場，還有 ${diff(TODAY,f.start)} 天`:`排程已全部完成（<span class="num">${md(f.end)}</span>）`;
+    return `<article class="card" data-open="${esc(c.id)}" tabindex="0">
+      <div class="ctop"><div><h3>${esc(c.name)}</h3><div class="addr">${esc(p.addr||c.area||'')}</div></div>${f.items.length?'':'<span class="badge b-soon">未排程</span>'}</div>
+      <div class="chips">${owners(c).map(d=>`<span class="chip">${esc(d)}</span>`).join('')}</div>
+      <div><div class="prog"><div class="track"><i style="width:${f.pct}%"></i></div><span class="num">${f.pct}%</span></div><div class="meta">${meta}</div></div>
+      ${f.items.length?`<div><div class="lbl">目前施工</div>${f.now.length?f.now.map(i=>crewRow(i,md(i.end)+' 退場')).join(''):'<div class="none">今日無工班在場</div>'}</div>
+      ${f.next?`<div><div class="lbl">下一個進場</div>${crewRow(f.next,mdw(f.next.start))}</div>`:''}
+      ${gantt(p,f,false)}`:''}</article>`}).join('');
+  return stats(list)+`<div class="bar"><div class="seg">${F.map(f=>`<button data-filter="${f[0]}" class="${UI.filter===f[0]?'on':''}">${f[1]}</button>`).join('')}</div></div>`
+    +(cards?`<div class="grid">${cards}</div>`:`<div class="empty">${list.length?'這個分類目前沒有案件':'目前沒有施工中的案件。案件在案件看板改成「施工中」後會自動出現在這裡。'}</div>`);
+}
+function renderWeek(){
+  const list=live().filter(mine).map(c=>({...c,items:sc(c).items||[]}));
+  const now=list.flatMap(p=>p.items.filter(i=>i.start<=TODAY&&TODAY<=i.end).map(i=>({p,i})));
+  const days=[];
+  for(let k=0;k<14;k++){const d=add(TODAY,k);const ev=[];
+    list.forEach(p=>p.items.forEach(i=>{if(i.start===d)ev.push({p,i,t:'in'});if(i.end===d)ev.push({p,i,t:'out'})}));
+    if(ev.length)days.push({d,k,ev:ev.sort((a,b)=>a.t.localeCompare(b.t))})}
+  const evh=(e,tag)=>{const t=trade(e.i.tradeId);return `<div class="ev" data-open="${esc(e.p.id)}"><span class="tag ${tag[0]}">${tag[1]}</span><span class="crew" style="background:none;padding:0;margin:0"><span class="dot" style="background:${esc(t.color)}"></span><b>${esc(crewName(e.i))}</b><span class="t">${esc(t.name)}</span></span><span class="p">${esc(e.p.name)}${tag[2]?'<br><span class="num">'+tag[2]+'</span>':''}</span></div>`};
+  return `<div class="day"><h4>今天在場<small>${now.length} 組</small></h4>${now.length?now.map(e=>evh(e,['now','在場',md(e.i.end)+' 退'])).join(''):'<div class="empty">今天沒有工班在場</div>'}</div>`
+    +`<h3 style="margin:24px 0 10px">未來 14 天進退場</h3>`
+    +(days.length?days.map(x=>`<div class="day"><h4>${x.k===0?'今天':x.k===1?'明天':''} <span class="num">${mdw(x.d)}</span><small>${x.ev.length} 筆</small></h4>${x.ev.map(e=>evh(e,e.t==='in'?['in','進場',e.i.start===e.i.end?'':'至 '+md(e.i.end)]:['out','退場',''])).join('')}</div>`).join(''):'<div class="empty">14 天內沒有進退場</div>');
+}
+function renderSet(){
+  const used=(k,id)=>Object.values(DB.sched).reduce((n,p)=>n+(p&&p.items||[]).filter(i=>(k==='t'?i.tradeId:i.crewId)===id).length,0);
+  const del=(k,id)=>`<button class="btn sm dan" data-del="${k}:${esc(id)}">刪除</button>`;
+  const tradeOpts=sel=>DB.trades.map(t=>`<option value="${esc(t.id)}" ${t.id===sel?'selected':''}>${esc(t.name)}</option>`).join('');
+  return `<section class="set"><h2>工種</h2><p>顏色會用在進度圖和工班標籤上。</p>
+    ${DB.trades.map(t=>`<div class="row"><input type="color" value="${esc(t.color)}" data-ed="t:${esc(t.id)}:color" aria-label="顏色"><input type="text" value="${esc(t.name)}" data-ed="t:${esc(t.id)}:name" aria-label="工種名稱"><span class="use">${used('t',t.id)} 筆排程</span>${del('t',t.id)}</div>`).join('')}
+    <div class="row"><button class="btn sm" data-act="addTrade">＋ 新增工種</button></div></section>
+  <section class="set"><h2>工班</h2><p>每個工班對應一個工種，排程時會依工種篩選。</p>
+    ${DB.crews.map(c=>`<div class="row"><input type="text" value="${esc(c.name)}" data-ed="c:${esc(c.id)}:name" aria-label="工班名稱"><select data-ed="c:${esc(c.id)}:tradeId" aria-label="工種">${tradeOpts(c.tradeId)}</select><input type="tel" value="${esc(c.phone)}" placeholder="電話" data-ed="c:${esc(c.id)}:phone" aria-label="電話"><span class="use">${used('c',c.id)} 筆</span>${del('c',c.id)}</div>`).join('')}
+    <div class="row"><button class="btn sm" data-act="addCrew">＋ 新增工班</button></div></section>
+  <p class="sample">設計師和案件名稱來自案件看板，要新增或修改請到案件看板。</p>`;
+}
+function render(){
+  if(!DB)return;
+  document.getElementById('today').textContent=TODAY.replace(/-/g,'/')+'（'+WK[new Date().getDay()]+'）';
+  renderWho();
+  const m=document.getElementById('main');
+  m.innerHTML=UI.tab==='week'?renderWeek():UI.tab==='set'?renderSet():renderCases()+(fbOn?'':'<p class="sample">目前顯示範例資料（預覽模式）。</p>');
+  if(editing&&mode==='view')drawModal();
+}
+
+/* ===== 案件視窗 ===== */
+let editing=null, mode='view', draft=null;
+const caseOf=id=>CASES.find(c=>c.id===id);
+function openCase(id){editing=id;mode='view';draft=clean(sc(caseOf(id)||{id}));draft.items=draft.items||[];drawModal()}
+function close(){editing=null;draft=null;document.getElementById('ovl').innerHTML=''}
+function drawModal(){
+  const o=document.getElementById('ovl');const c=caseOf(editing);if(!c){close();return}
+  if(mode==='view'){const p=sc(c),f=info(p);
+    o.innerHTML=`<div class="ov" data-act="bg"><div class="modal" role="dialog" aria-modal="true">
+      <div class="mh"><div><h2>${esc(c.name)}</h2><div class="addr">${esc(p.addr||c.area||'')}</div><div class="chips" style="margin-top:6px">${owners(c).map(d=>`<span class="chip">${esc(d)}</span>`).join('')}</div></div><button class="x" data-act="close" aria-label="關閉">×</button></div>
+      ${f.items.length?`<div class="prog" style="margin-bottom:4px"><div class="track"><i style="width:${f.pct}%"></i></div><span class="num">${f.pct}%</span></div>
+      <div class="meta" style="margin-bottom:14px"><span class="num">${md(f.start)}</span> 第一組進場 → <span class="num">${md(f.end)}</span> 最後退場</div>`:''}
+      ${p.note?`<p style="margin:0 0 14px">${esc(p.note)}</p>`:''}
+      ${f.items.length?`<div style="margin-bottom:16px">${gantt(p,f,true)}</div>
+      <table class="stack"><thead><tr><th>工種</th><th>工班</th><th>進場</th><th>退場</th><th>狀態</th><th>備註</th></tr></thead><tbody>
+      ${f.items.map(i=>{const s=i.end<TODAY?'已退場':i.start>TODAY?'未進場':'施工中';const cr=crew(i.crewId);
+        return `<tr><td>${esc(trade(i.tradeId).name)}</td><td><b>${esc(crewName(i))}</b>${cr&&cr.phone?`<br><a href="tel:${esc(cr.phone)}">${esc(cr.phone)}</a>`:''}</td><td class="dt num">${mdw(i.start)}</td><td class="dt num">${mdw(i.end)}</td><td>${s==='施工中'?'<span class="tag now">施工中</span>':s}</td><td>${esc(i.note)}</td></tr>`}).join('')}
+      </tbody></table>`:'<div class="empty">這個案子還沒排工班</div>'}
+      <div class="foot"><button class="btn pri" data-act="edit">${f.items.length?'編輯工班排程':'開始排工班'}</button><button class="btn" data-act="close">關閉</button></div></div></div>`;
+    return}
+  const p=draft;
+  const crewOpts=i=>`<option value="">未指定工班</option>`+DB.crews.filter(x=>!i.tradeId||x.tradeId===i.tradeId).map(x=>`<option value="${esc(x.id)}" ${x.id===i.crewId?'selected':''}>${esc(x.name)}</option>`).join('');
+  const tOpts=i=>DB.trades.map(t=>`<option value="${esc(t.id)}" ${t.id===i.tradeId?'selected':''}>${esc(t.name)}</option>`).join('');
+  o.innerHTML=`<div class="ov"><div class="modal" role="dialog" aria-modal="true">
+    <div class="mh"><div><h2>${esc(c.name)}</h2><div class="addr">案名、負責人請到案件看板修改</div></div><button class="x" data-act="close" aria-label="關閉">×</button></div>
+    <label class="f"><span>工地地址／區域</span><input id="fAddr" value="${esc(p.addr)}"></label>
+    <label class="f"><span>施工備註</span><textarea id="fNote">${esc(p.note)}</textarea></label>
+    <h3 style="margin:18px 0 6px">工班排程</h3>
+    ${DB.crews.length?'':'<p class="meta">還沒有建立工班，可以先到「設定」新增，或先排工種、工班之後再補。</p>'}
+    <div class="schh"><span>工種</span><span>工班</span><span>進場</span><span>退場</span><span></span></div>
+    ${p.items.map((i,k)=>`<div class="sch" data-k="${k}">
+      <select data-it="tradeId" aria-label="工種">${tOpts(i)}</select><select data-it="crewId" aria-label="工班">${crewOpts(i)}</select>
+      <input class="d1" type="date" value="${esc(i.start)}" data-it="start" aria-label="進場日"><input class="d2" type="date" value="${esc(i.end)}" data-it="end" aria-label="退場日">
+      <button class="del" data-rm="${k}" aria-label="移除">×</button><input class="note" type="text" value="${esc(i.note)}" placeholder="備註（選填）" data-it="note"></div>`).join('')}
+    <button class="btn sm" data-act="addItem" style="margin-top:8px">＋ 加一組工班</button>
+    <p id="err" style="color:var(--red);margin:10px 0 0"></p>
+    <div class="foot"><button class="btn pri" data-act="saveCase">儲存</button><button class="btn" data-act="cancel">取消</button></div></div></div>`;
+}
+function syncDraft(){
+  const g=id=>document.getElementById(id);if(!g('fAddr'))return;
+  draft.addr=g('fAddr').value.trim();draft.note=g('fNote').value.trim();
+  document.querySelectorAll('.sch').forEach(r=>{const i=draft.items[+r.dataset.k];r.querySelectorAll('[data-it]').forEach(f=>i[f.dataset.it]=f.value)});
+}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-who],[data-tab],[data-filter],[data-open],[data-act],[data-del],[data-rm]');if(!t)return;
+  if(t.dataset.who){UI.who=t.dataset.who;saveUI();render();return}
+  if(t.dataset.tab){UI.tab=t.dataset.tab;saveUI();render();window.scrollTo(0,0);return}
+  if(t.dataset.filter){UI.filter=t.dataset.filter;saveUI();render();return}
+  if(t.dataset.open&&!editing){openCase(t.dataset.open);return}
+  if(t.dataset.rm){syncDraft();draft.items.splice(+t.dataset.rm,1);drawModal();return}
+  if(t.dataset.del){
+    if(!t.classList.contains('armed')){t.classList.add('armed');t.textContent='確定刪除？';setTimeout(()=>{t.classList.remove('armed');t.textContent='刪除'},3000);return}
+    const[k,id]=t.dataset.del.split(':');
+    if(k==='t')DB.trades=DB.trades.filter(x=>x.id!==id);
+    if(k==='c')DB.crews=DB.crews.filter(x=>x.id!==id);
+    save();return}
+  const a=t.dataset.act;
+  if(a==='bg'&&e.target===t){close();return}
+  if(a==='close'){close();return}
+  if(a==='cancel'){openCase(editing);return}
+  if(a==='edit'){draft=clean(sc(caseOf(editing)));draft.items=draft.items||[];mode='edit';drawModal();return}
+  if(a==='addItem'){syncDraft();const last=draft.items[draft.items.length-1];const s=last&&last.end?add(last.end,1):TODAY;
+    draft.items.push({id:uid(),tradeId:DB.trades[0]?DB.trades[0].id:'',crewId:'',start:s,end:add(s,6),note:''});drawModal();
+    const rows=document.querySelectorAll('.sch');const r=rows[rows.length-1];if(r&&r.scrollIntoView)r.scrollIntoView({block:'center'});return}
+  if(a==='saveCase'){syncDraft();const err=document.getElementById('err');
+    const bad=draft.items.find(i=>!i.start||!i.end||i.end<i.start);if(bad){err.textContent='有一組工班的退場日早於進場日或日期空白';return}
+    draft.items.sort((x,y)=>x.start.localeCompare(y.start));
+    DB.sched[editing]={addr:draft.addr||'',note:draft.note||'',items:draft.items};mode='view';save(editing);return}
+  if(a==='addTrade'){DB.trades.push({id:uid(),name:'新工種',color:'#607d8b'});save();return}
+  if(a==='addCrew'){DB.crews.push({id:uid(),name:'新工班',tradeId:DB.trades[0]?DB.trades[0].id:'',phone:''});save();return}
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){if($('ovl2').innerHTML)closeM();else if(editing)close()}
+  if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.open&&!editing)openCase(e.target.dataset.open);
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset.ed){const[k,id,f]=t.dataset.ed.split(':');const arr=k==='t'?DB.trades:DB.crews;const o=arr.find(x=>x.id===id);
+    if(o){const v=t.value.trim();if(f==='name'&&!v){render();return}o[f]=v;save()}return}
+  if(t.dataset.it==='tradeId'){syncDraft();const i=draft.items[+t.closest('.sch').dataset.k];const c=crew(i.crewId);if(c&&c.tradeId!==i.tradeId)i.crewId='';drawModal()}
+  if(t.dataset.it==='crewId'){syncDraft();const i=draft.items[+t.closest('.sch').dataset.k];const c=crew(i.crewId);if(c)i.tradeId=c.tradeId;drawModal()}
+});
+init();
+}
+</script>
+</body>
+</html>
